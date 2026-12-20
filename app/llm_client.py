@@ -37,9 +37,11 @@ async def _send_with_retry(
                 return res.json()
             if res.status_code not in RETRY_CODES:
                 res.raise_for_status()
-        except httpx.TimeoutException:
+        except httpx.TransportError:
             if attempt == 2:
                 raise
+        
+            
 
         if attempt < 2:
             wait = (0.5 * (2**attempt)) + random.uniform(0.05, 0.2)
@@ -59,7 +61,7 @@ async def generate_reply(
             client,
         )
         model, used_fallback = settings.PRIMARY_LLM_MODEL, False
-    except (RuntimeError, httpx.TimeoutException):
+    except (RuntimeError, httpx.TransportError):
         data = await _send_with_retry(
             settings.FALLBACK_LLM_BASE_URL,
             settings.FALLBACK_LLM_API_KEY.get_secret_value(),
