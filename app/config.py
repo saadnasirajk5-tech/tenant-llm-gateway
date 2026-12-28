@@ -1,5 +1,6 @@
-from pydantic import SecretStr  
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class Settings(BaseSettings): 
     PRIMARY_LLM_API_KEY :SecretStr 

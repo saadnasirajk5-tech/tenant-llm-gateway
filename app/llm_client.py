@@ -1,9 +1,11 @@
-import asyncio 
-import random 
-from decimal import Decimal 
-import httpx  
-from pydantic import BaseModel 
-from app.config import settings   
+import asyncio
+import random
+from decimal import Decimal
+
+import httpx
+from pydantic import BaseModel
+
+from app.config import settings
 
 RETRY_CODES = {429, 500, 502, 503, 504}   
 shared_client= httpx.AsyncClient(
@@ -75,7 +77,7 @@ async def generate_reply(
     out_tok = data.get("usage", {}).get("completion_tokens", 0)
     in_price, out_price = PRICES.get(model, (Decimal("0.20"), Decimal("0.60")))
     cost = (
-        (Decimal(in_tok) * in_price + Decimal(out_tok) * out_price) / Decimal("1000000")
+        (Decimal(in_tok) * in_price + Decimal(out_tok) * out_price) / Decimal(1000000)
     ).quantize(Decimal("0.000001"))
 
     return LLMReply(

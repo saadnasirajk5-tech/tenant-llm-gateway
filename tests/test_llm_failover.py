@@ -1,6 +1,8 @@
 from decimal import Decimal
+
 import httpx
 import pytest
+
 from app.llm_client import generate_reply
 
 
@@ -30,7 +32,7 @@ async def test_primary_fails_over_to_backup():
     assert primary_calls == 3          # 1st try + 2 retries on Primary
     assert reply.used_fallback is True # Switched to Fallback!
     assert reply.text == "Backup saved the day!"
-    assert reply.cost_usd > Decimal("0")
+    assert reply.cost_usd > Decimal(0)
 
 
 
