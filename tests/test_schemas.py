@@ -1,10 +1,12 @@
-from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from app.config import settings
-from app.schemas import ExtractedTicketAnalysis, TriageRequest, TriageResponse
-from app.schemas import SourceChannel
+from app.schemas import (
+    ExtractedTicketAnalysis,
+    SourceChannel,
+    TriageRequest,
+)
+
 
 # Test 1: Giant 50,000-character ticket gets blocked locally 
 def test_giant_50k_payload_rejected(): 

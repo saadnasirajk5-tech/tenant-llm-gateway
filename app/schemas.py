@@ -1,7 +1,8 @@
-import re    
+import re
 from decimal import Decimal
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator  
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 SourceChannel = Literal["web", "email", "chat", "api"]     
 
@@ -83,7 +84,7 @@ class TriageResponse(BaseModel):
     used_fallback :bool 
     prompt_tokens: int=Field(ge=0) 
     completion_tokens:int = Field(ge=0) 
-    cost_usd: Decimal = Field(ge=Decimal("0")) 
+    cost_usd: Decimal = Field(ge=Decimal(0)) 
 
 
 
