@@ -138,10 +138,51 @@ def test_order_id_validator_rejects_bad_format(bad_id: str):
 
     
     
+    
+    
+    
+# Test No 8: testing normalize_labels on ExtractedTicketAnalysis
+@pytest.mark.parametrize(
+    "raw_cat, raw_urg, expected_cat, expected_urg",
+    [   ("  BILLING  ", "  LOW ", "billing", "low"),
+        ("General", "Medium", "general", "medium"),
+        ("  REFUND_REQUEST ", "  CRITICAL  ", "refund_request", "critical"),],)
+
+def test_labels_normalized_accepts_messy_values(
+    raw_cat: str, raw_urg: str, expected_cat: str, expected_urg: str
+):
+    analysis = ExtractedTicketAnalysis(
+        category=raw_cat,
+        urgency=raw_urg,
+        summary="Customer wants money back for order.",
+        suggested_reply="We are reviewing your refund request now.",
+        confidence=0.92,
+        requires_human_approval=False,  # Pretend the LLM got this wrong
+    )
+    assert analysis.category == expected_cat
+    assert analysis.urgency == expected_urg
+   
+    if expected_cat == "refund_request" or expected_urg == "critical":
+        assert analysis.requires_human_approval is True
 
 
 
-
+# TEST NO 9 : Rejecting invalid values 
+@pytest.mark.parametrize(
+    "category",
+    ["spam", "", "   ", 123, None],
+)
+def test_labels_rejects_invalid_values(category):
+    with pytest.raises(ValidationError) as exc_info:
+        ExtractedTicketAnalysis(
+            category=category,
+            urgency="low",
+            summary="Customer wants money back for order.",
+            suggested_reply="We are reviewing your request now.",
+            confidence=0.92,
+            requires_human_approval=False,
+        )
+    assert "category" in str(exc_info.value)
 
 
 
