@@ -2,6 +2,9 @@ from decimal import Decimal
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator  
 
+SourceChannel = Literal["web", "email", "chat", "api"]     
+
+
 TicketCategory = Literal[
     "refund_request",
     "billing",
@@ -19,6 +22,7 @@ class TriageRequest(BaseModel):
     )
     ticket_text: str = Field(min_length=10, max_length=15_000) 
     ticket_id :str | None = Field(default=None, min_length=1, max_length=64)
+    source_channel: SourceChannel = "api"  
     
 class ExtractedTicketAnalysis(BaseModel):
     model_config = ConfigDict(
@@ -56,6 +60,10 @@ class TriageResponse(BaseModel):
     prompt_tokens: int=Field(ge=0) 
     completion_tokens:int = Field(ge=0) 
     cost_usd: Decimal = Field(ge=Decimal("0")) 
+
+
+
+
 
 
 

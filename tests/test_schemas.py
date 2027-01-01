@@ -60,12 +60,24 @@ def test_low_risk_ticket_stays_false():
 
     assert analysis.requires_human_approval is False
 
+# TEST 5: Testing valid channels and malformed values 
+@pytest.mark.parametrize("valid_channel", ["web","email","chat","api"])
+def test_source_channel_accepts_valid_channels(valid_channel: str): 
+    req = TriageRequest(
+        ticket_text ="Need help checking my recent purchase.",
+        source_channel= valid_channel, 
+    )
+    assert req.source_channel == valid_channel
 
-
-
-
-
-
+@pytest.mark.parametrize("bad_channel",["carrier_pigeon", "EMAIL", "", "   ", 123, None])
+def test_source_channel_rejects_malformed_values(bad_channel: object):
+    with pytest.raises(ValidationError) as exc_info: 
+        TriageRequest(
+            ticket_text="Need help checking my recent purchase.", 
+            source_channel=bad_channel, #type: ignore[arg-type] 
+        )
+    assert "source_channel" in str(exc_info.value)
+    
 
 
 
