@@ -4,7 +4,7 @@ from pydantic import ValidationError
 
 from app.config import settings
 from app.schemas import ExtractedTicketAnalysis, TriageRequest, TriageResponse
-        
+from app.schemas import SourceChannel
 
 # Test 1: Giant 50,000-character ticket gets blocked locally 
 def test_giant_50k_payload_rejected(): 
@@ -61,35 +61,81 @@ def test_low_risk_ticket_stays_false():
     assert analysis.requires_human_approval is False
 
 # TEST 5: Testing valid channels and malformed values 
-@pytest.mark.parametrize("valid_channel", ["web","email","chat","api"])
-def test_source_channel_accepts_valid_channels(valid_channel: str): 
+
+
+@pytest.mark.parametrize("valid_channel", ["web", "email", "chat", "api"])
+def test_source_channel_accepts_valid_channels(valid_channel: SourceChannel):
     req = TriageRequest(
-        ticket_text ="Need help checking my recent purchase.",
-        source_channel= valid_channel, 
+        ticket_text="Need help checking my recent purchase.",
+        source_channel=valid_channel,
     )
     assert req.source_channel == valid_channel
 
-@pytest.mark.parametrize("bad_channel",["carrier_pigeon", "EMAIL", "", "   ", 123, None])
+
+@pytest.mark.parametrize("bad_channel", ["carrier_pigeon", "EMAIL", "", "   ", 123, None])
 def test_source_channel_rejects_malformed_values(bad_channel: object):
-    with pytest.raises(ValidationError) as exc_info: 
+    with pytest.raises(ValidationError) as exc_info:
         TriageRequest(
-            ticket_text="Need help checking my recent purchase.", 
-            source_channel=bad_channel, #type: ignore[arg-type] 
+            ticket_text="Need help checking my recent purchase.",
+            source_channel=bad_channel,  # type: ignore[arg-type]
         )
     assert "source_channel" in str(exc_info.value)
     
 
+# TEST NO 6: Rejecting <10 chars ticket test and accepting >10 
+@pytest.mark.parametrize(
+    "short_text", 
+     ["", "hi", "123456789", "            ", "   help   "],
+)
+def test_short_ticket_text_rejected(short_text: str): 
+    with pytest.raises(ValidationError) as exc_info: 
+        TriageRequest(ticket_text=short_text) 
+    error_text = str(exc_info.value) 
+    assert "ticket_text" in error_text 
+    assert "10" in error_text 
+    
+
+def test_exact_10_char_ticket_accepted():
+    req = TriageRequest(ticket_text="1234567890")
+    assert req.ticket_text == "1234567890"
 
 
 
+# Test No 7: Order ID Validator 
+@pytest.mark.parametrize(
+    "valid_id, expected",
+    [
+        (None, None),
+        ("ORD-1234", "ORD-1234"),
+        ("ord-987654", "ORD-987654"),
+        ("  ORD-123456789012  ", "ORD-123456789012"),],)
+def test_order_id_validator_accepts_valid_values(
+    valid_id:str |None , expected:str | None):
+    req = TriageRequest(
+            ticket_text="Need help checking my recent purchase.",
+            order_id=valid_id,)
+    assert req.order_id == expected 
+    
+@pytest.mark.parametrize(
+    "bad_id",
+    [
+        "",
+        "12345",
+        "INV-12345",
+        "ORD-123",
+        "ORD-1234567890123",
+        "ORD-12AB",
+        "ORD-12345; DROP TABLE",],) 
+def test_order_id_validator_rejects_bad_format(bad_id: str):
+    with pytest.raises(ValidationError) as exc_info:
+        TriageRequest(
+            ticket_text="Need help checking my recent purchase.",
+            order_id=bad_id,
+        )
+    assert "order_id" in str(exc_info.value)
 
-
-
-
-
-
-
-
+    
+    
 
 
 
