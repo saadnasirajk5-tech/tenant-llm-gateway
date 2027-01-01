@@ -7,23 +7,25 @@ from pydantic import BaseModel
 
 from app.config import settings
 
-RETRY_CODES = {429, 500, 502, 503, 504}   
-shared_client= httpx.AsyncClient(
-    timeout= httpx.Timeout(connect=5.0, read=20.0, write=5.0, pool=5.0)
+RETRY_CODES = {429, 500, 502, 503, 504}
+shared_client = httpx.AsyncClient(
+    timeout=httpx.Timeout(connect=5.0, read=20.0, write=5.0, pool=5.0)
 )
 PRICES = {
     "qwen/qwen3.8-27b": (Decimal("0.20"), Decimal("0.60")),
     "gemini-2.5-flash": (Decimal("0.15"), Decimal("0.60")),
 }
 
-class LLMReply(BaseModel): 
-    text: str  
-    model: str 
-    used_fallback: bool  
-    prompt_tokens: int  
-    completion_tokens: int  
-    cost_usd: Decimal 
-    
+
+class LLMReply(BaseModel):
+    text: str
+    model: str
+    used_fallback: bool
+    prompt_tokens: int
+    completion_tokens: int
+    cost_usd: Decimal
+
+
 async def _send_with_retry(
     url: str, api_key: str, model: str, messages: list[dict], client: httpx.AsyncClient
 ) -> dict:
@@ -42,14 +44,13 @@ async def _send_with_retry(
         except httpx.TransportError:
             if attempt == 2:
                 raise
-        
-            
 
         if attempt < 2:
             wait = (0.5 * (2**attempt)) + random.uniform(0.05, 0.2)
             await asyncio.sleep(wait)
 
     raise RuntimeError("LLM failed after 3 tries")
+
 
 async def generate_reply(
     messages: list[dict], client: httpx.AsyncClient = shared_client
@@ -88,18 +89,3 @@ async def generate_reply(
         completion_tokens=out_tok,
         cost_usd=cost,
     )
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
