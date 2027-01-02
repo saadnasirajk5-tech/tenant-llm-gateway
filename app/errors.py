@@ -1,13 +1,8 @@
 import logging
-
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-
 from app.logging_utils import request_id_var
-
 logger = logging.getLogger(__name__)
-
-
 class AppError(Exception):
     """Base error for all expected, client-safe gateway failures."""
 

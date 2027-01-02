@@ -1,11 +1,10 @@
 import asyncio
 import random
 from decimal import Decimal
-
 import httpx
 from pydantic import BaseModel
-
 from app.config import settings
+
 
 RETRY_CODES = {429, 500, 502, 503, 504}
 shared_client = httpx.AsyncClient(
@@ -16,7 +15,16 @@ PRICES = {
     "gemini-2.5-flash": (Decimal("0.15"), Decimal("0.60")),
 }
 
-
+def create_http_client() ->httpx.AsyncClient: 
+    return httpx.AsyncClient(
+        timeout= httpx.Timeout(
+            connect= 5.0, 
+            read=20.0, 
+            write=5.0, 
+            pool=5.0,
+        )
+    )
+shared_client= create_http_client()
 class LLMReply(BaseModel):
     text: str
     model: str
@@ -26,16 +34,26 @@ class LLMReply(BaseModel):
     cost_usd: Decimal
 
 
-async def _send_with_retry(
-    url: str, api_key: str, model: str, messages: list[dict], client: httpx.AsyncClient
+async def _send_with_retry(  
+    url: str,
+    api_key: str,
+    model: str,
+    messages: list[dict], 
+    client: httpx.AsyncClient,
+    json_mode: bool = False
 ) -> dict:
     headers = {"Authorization": f"Bearer {api_key}"}
     payload = {"model": model, "messages": messages}
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+    
 
     for attempt in range(3):
         try:
             res = await client.post(
-                f"{url.rstrip('/')}/chat/completions", headers=headers, json=payload
+                f"{url.rstrip('/')}/chat/completions", 
+                headers=headers,
+                json=payload
             )
             if res.status_code == 200:
                 return res.json()
@@ -53,7 +71,9 @@ async def _send_with_retry(
 
 
 async def generate_reply(
-    messages: list[dict], client: httpx.AsyncClient = shared_client
+    messages: list[dict], 
+    client: httpx.AsyncClient = shared_client ,
+    json_mode: bool = False,
 ) -> LLMReply:
     try:
         data = await _send_with_retry(
@@ -71,6 +91,7 @@ async def generate_reply(
             settings.FALLBACK_LLM_MODEL,
             messages,
             client,
+            json_mode=json_mode, 
         )
         model, used_fallback = settings.FALLBACK_LLM_MODEL, True
 
@@ -89,3 +110,19 @@ async def generate_reply(
         completion_tokens=out_tok,
         cost_usd=cost,
     )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
